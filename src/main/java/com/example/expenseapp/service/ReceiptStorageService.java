@@ -63,6 +63,19 @@ public class ReceiptStorageService {
         if (!StringUtils.hasText(filePath)) {
             return;
         }
+
+        Path baseDir = receiptBaseDir.toAbsolutePath().normalize();
+        Path target = baseDir.resolve(filePath).normalize();
+
+        if (!target.startsWith(baseDir) || target.equals(baseDir)) {
+            throw new IllegalArgumentException(messages.get("validation.file.path"));
+        }
+
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public Path resolvePath(String filePath) {
@@ -101,6 +114,22 @@ public class ReceiptStorageService {
     public void deleteExpenseFiles(Integer expenseId) {
         if (expenseId == null) {
             return;
+        }
+
+        Path expenseDir = receiptBaseDir.resolve(String.valueOf(expenseId)).normalize();
+
+        if (!Files.exists(expenseDir)) {
+            return;
+        }
+        try (var files = Files.list(expenseDir)) {
+            files.forEach(file -> deleteFile(receiptBaseDir.relativize(file).toString()));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        try {
+            Files.deleteIfExists(expenseDir);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         }
     }
 
