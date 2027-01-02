@@ -150,7 +150,13 @@
         SELECT COUNT(*) + 1
         FROM approval_histories ah_step
         WHERE ah_step.expense_id = e.expense_id
-          AND ah_step.action IN ('APPROVE', 'REJECT')
+          AND ah_step.action = 'APPROVE'
+          AND ah_step.history_id &gt; COALESCE((
+            SELECT MAX(ah_reject.history_id)
+            FROM approval_histories ah_reject
+            WHERE ah_reject.expense_id = e.expense_id
+                AND ah_reject.action = 'REJECT'
+          ), 0)
     </sql>
 
     <sql id="currentApprovalStepExists">
